@@ -1,0 +1,17 @@
+streamlit
+python-dotenv
+langgraph
+langgraph-checkpoint-sqlite
+langchain
+langchain-core
+langchain-community
+langchain-groq
+langchain-openai
+langchain-text-splitters
+faiss-cpu
+pypdf
+ddgs
+requests
+psycopg_pool
+langgraph-checkpoint-postgres
+psycopg[binary,pool]
