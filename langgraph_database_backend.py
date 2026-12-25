@@ -11,7 +11,7 @@ from langchain_core.messages import BaseMessage,SystemMessage,HumanMessage,AIMes
 # from langgraph.checkpoint.memory import InMemorySaver
 from langchain_community.vectorstores import FAISS
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_classic.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 # from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.store.postgres import PostgresStore
@@ -38,8 +38,12 @@ def _get_retriever(thread_id : Optional[str]):
     if(thread_id and thread_id in _THREAD_RETRIEVERS):
         return _THREAD_RETRIEVERS[thread_id]
     return None
-model = ChatGroq(api_key=os.getenv("GROQ_API_KEY") , model = "llama-3.3-70b-versatile" , temperature=0)
-# model = ChatOpenAI()
+model = ChatGroq(
+    api_key=os.getenv("GROQ_API_KEY"),
+    model="openai/gpt-oss-120b",
+    temperature=0,
+    reasoning_format="hidden"
+)
 
 @tool 
 def web_search(query : str):
@@ -62,18 +66,40 @@ def calculator(num1 : float , num2 : float , operation :str)->dict:
             else:
                 result = num1/num2
         else:
-            print("unsupported operation type -> " ,operation)
+            return {
+                "error": f"Unsupported operation: {operation}"
+            }
         return {"result" : result} 
     except Exception as e:
         return {"error" : str(e)}
 @tool
-def get_stock_price(company : str)->dict:
-    """Fetch latest stock price for a given symbol (e.g. 'AAPL' , 'TSLA)
-    using Finnhub with API key in the url"""
+@tool
+def get_stock_price(company: str) -> dict:
+    """Fetch the latest stock quote using a Finnhub ticker symbol."""
     api_key = os.getenv("FINNHUB_API_KEY")
-    url = f"https://finnhub.io/api/v1/quote?symbol={company}&token={api_key}"
-    response = requests.get(url).json()
-    return response
+    if not api_key:
+        return {
+            "error": "FINNHUB_API_KEY is not configured."
+        }
+    url = "https://finnhub.io/api/v1/quote"
+    try:
+        response = requests.get(url,
+            params={
+                "symbol": company,
+                "token": api_key
+            },
+            timeout=10
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException as e:
+        return {
+            "error": f"Finnhub request failed: {type(e).__name__}"
+        }
+    except ValueError:
+        return {
+            "error": "Finnhub returned invalid JSON."
+        }
 
 def ingest_pdf(file_bytes : bytes , thread_id : str , filename : Optional[str] = None)->dict:
     """Build a FAISS retriever for the uploaded pdf and store it for the thread 

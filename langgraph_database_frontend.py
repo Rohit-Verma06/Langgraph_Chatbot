@@ -51,13 +51,9 @@ def generate_user_id():
 
 def reset_chat():
     thread_id = generate_thread_id()
-    user_id = generate_user_id()
     st.session_state["thread_id"] = thread_id
-    st.session_state["user_id"] = user_id
     append_thread_id(thread_id)
-    append_user_id(user_id)
-    # st.session_state["chat_titles"][st.session_state["thread_id"]] = "Current Chat"
-    st.session_state["history"]=[]
+    st.session_state["history"] = []
 
 def append_thread_id(thread_id):
     if(thread_id not in st.session_state["list_thread_ids"]):
